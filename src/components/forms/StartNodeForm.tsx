@@ -1,23 +1,18 @@
 import React from 'react';
 import { useForm, useFieldArray } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
 import { Plus, Trash2 } from 'lucide-react';
 import type { Node } from '@xyflow/react';
 import { useWorkflowStore } from '../../store/workflowStore';
 import type { StartNodeData } from '../../types/workflow';
 
-const schema = z.object({
-  title: z.string().min(1, 'Title is required'),
-  metadata: z.array(z.object({ key: z.string().min(1), value: z.string() })),
-});
-type FormData = z.infer<typeof schema>;
+type MetaField = { key: string; value: string };
+type FormData = { title: string; metadata: MetaField[] };
 
 const StartNodeForm: React.FC<{ node: Node }> = ({ node }) => {
   const { updateNodeData } = useWorkflowStore();
   const data = node.data as unknown as StartNodeData;
+
   const { register, control, handleSubmit, formState: { errors } } = useForm<FormData>({
-    resolver: zodResolver(schema),
     defaultValues: { title: data.title, metadata: data.metadata || [] },
   });
   const { fields, append, remove } = useFieldArray({ control, name: 'metadata' });
@@ -28,7 +23,7 @@ const StartNodeForm: React.FC<{ node: Node }> = ({ node }) => {
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
       <div>
         <label className="block text-xs font-medium text-slate-400 mb-1">Start Title *</label>
-        <input {...register('title')} className="input-field" />
+        <input {...register('title', { required: 'Title is required' })} className="input-field" />
         {errors.title && <p className="err-msg">{errors.title.message}</p>}
       </div>
       <div>

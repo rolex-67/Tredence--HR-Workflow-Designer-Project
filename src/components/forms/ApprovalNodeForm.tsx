@@ -1,23 +1,16 @@
 import React from 'react';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
 import type { Node } from '@xyflow/react';
 import { useWorkflowStore } from '../../store/workflowStore';
 import type { ApprovalNodeData } from '../../types/workflow';
 
-const schema = z.object({
-  title: z.string().min(1, 'Title is required'),
-  approverRole: z.enum(['Manager', 'HRBP', 'Director', 'Custom']),
-  autoApproveThreshold: z.coerce.number().min(0).max(100),
-});
-type FormData = z.infer<typeof schema>;
+type FormData = { title: string; approverRole: 'Manager' | 'HRBP' | 'Director' | 'Custom'; autoApproveThreshold: number };
 
 const ApprovalNodeForm: React.FC<{ node: Node }> = ({ node }) => {
   const { updateNodeData } = useWorkflowStore();
   const data = node.data as unknown as ApprovalNodeData;
+
   const { register, handleSubmit, formState: { errors } } = useForm<FormData>({
-    resolver: zodResolver(schema),
     defaultValues: {
       title: data.title,
       approverRole: data.approverRole || 'Manager',
@@ -31,7 +24,7 @@ const ApprovalNodeForm: React.FC<{ node: Node }> = ({ node }) => {
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
       <div>
         <label className="block text-xs font-medium text-slate-400 mb-1">Title *</label>
-        <input {...register('title')} className="input-field" />
+        <input {...register('title', { required: 'Title is required' })} className="input-field" />
         {errors.title && <p className="err-msg">{errors.title.message}</p>}
       </div>
       <div>
@@ -45,8 +38,12 @@ const ApprovalNodeForm: React.FC<{ node: Node }> = ({ node }) => {
       </div>
       <div>
         <label className="block text-xs font-medium text-slate-400 mb-1">Auto-Approve Threshold (%)</label>
-        <input type="number" min="0" max="100" {...register('autoApproveThreshold')} className="input-field" />
-        {errors.autoApproveThreshold && <p className="err-msg">{errors.autoApproveThreshold.message}</p>}
+        <input
+          type="number" min="0" max="100"
+          {...register('autoApproveThreshold', { valueAsNumber: true, min: 0, max: 100 })}
+          className="input-field"
+        />
+        {errors.autoApproveThreshold && <p className="err-msg">Must be 0–100</p>}
       </div>
       <button type="submit" className="btn-save bg-amber-600 hover:bg-amber-700">Save Changes</button>
     </form>

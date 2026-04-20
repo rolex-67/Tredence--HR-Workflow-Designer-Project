@@ -1,26 +1,18 @@
 import React from 'react';
 import { useForm, useFieldArray } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
 import { Plus, Trash2 } from 'lucide-react';
 import type { Node } from '@xyflow/react';
 import { useWorkflowStore } from '../../store/workflowStore';
 import type { TaskNodeData } from '../../types/workflow';
 
-const schema = z.object({
-  title: z.string().min(1, 'Title is required'),
-  description: z.string().optional().default(''),
-  assignee: z.string().optional().default(''),
-  dueDate: z.string().optional().default(''),
-  customFields: z.array(z.object({ key: z.string().min(1), value: z.string() })),
-});
-type FormData = z.infer<typeof schema>;
+type CustomField = { key: string; value: string };
+type FormData = { title: string; description: string; assignee: string; dueDate: string; customFields: CustomField[] };
 
 const TaskNodeForm: React.FC<{ node: Node }> = ({ node }) => {
   const { updateNodeData } = useWorkflowStore();
   const data = node.data as unknown as TaskNodeData;
+
   const { register, control, handleSubmit, formState: { errors } } = useForm<FormData>({
-    resolver: zodResolver(schema),
     defaultValues: {
       title: data.title,
       description: data.description || '',
@@ -37,7 +29,7 @@ const TaskNodeForm: React.FC<{ node: Node }> = ({ node }) => {
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
       <div>
         <label className="block text-xs font-medium text-slate-400 mb-1">Title *</label>
-        <input {...register('title')} className="input-field" />
+        <input {...register('title', { required: 'Title is required' })} className="input-field" />
         {errors.title && <p className="err-msg">{errors.title.message}</p>}
       </div>
       <div>
